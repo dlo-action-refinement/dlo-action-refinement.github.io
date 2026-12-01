@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation Results</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+<script defer src="vendor/katex/katex.min.js"></script>
+</head>
+<body>
+<nav class="topbar"><a href="index.html">← Overview</a><a href="index.html#how">How it works</a><a href="sim.html" aria-current="page">Simulation</a><a href="real.html">Real robot</a><a href="video.html">Video</a></nav>
+<main>
+  <h1>Simulation</h1>
+  <p>All simulation results of the letter use held-out episodes and start every compared method from the same simulator
+    state, so that methods are compared in pairs through the <em>paired difference</em> <span class="sym">d</span>, the
+    goal error of a method minus that of the policy action from the same state (negative is better). All CIs are
+    95% percentile-bootstrap intervals over the states or trials.</p>
+  <dl class="facts">
+    <dt>Simulator</dt><dd>AGX Dynamics; a 0.5-m cable of <span class="sym">n</span> = 51 nodes, graspable at
+      <span class="sym">m</span> = 24 segments</dd>
+    <dt>Unobserved physics</dt><dd>Young's modulus log-uniform in [20, 200] kPa and friction coefficient
+      uniform in [0.15, 0.60], drawn once per episode and observed by neither the policies nor the world model</dd>
+    <dt>Training data</dt><dd>64,000 episodes of random interactions, shared by the policies and the world model</dd>
+    <dt>Policies</dt><dd>GPF (main policy), DLO-DP, Global-Flow and GPF-OneStage sample their motion; MLP-BC, Transformer-BC
+      and GPF-MSE output a single motion by regression</dd>
+    <dt>World model</dt><dd>pre-norm Transformer over the nodes, 3.75&nbsp;M parameters, mean squared error on the next
+      centerline, 640,000 transitions</dd>
+    <dt>Refinement</dt><dd>units 2&nbsp;mm and 0.02&nbsp;rad, <span class="sym">K</span> = 3 gradient
+      steps, trust radius <span class="sym">ρ</span> = 3, acceptance threshold <span class="sym">τ</span> =
+      0.5&nbsp;mm (closed loop)</dd>
+  </dl>
+
+  <h2 id="single">Single actions</h2>
+  <p>Each method executes one action from 300 held-out states toward a goal reachable in one action. The
+    world model is coarse on these states: for the policy action, its mean prediction error of 14.56&nbsp;mm
+    exceeds the mean goal error of 9.16&nbsp;mm that GPF leaves. The refinement nevertheless lowers the mean goal
+    error to 7.80&nbsp;mm, by 15% (<span class="sym">d</span> = −1.36&nbsp;mm, CI
+    [−1.60, −1.12]), and is worse than the policy action in 26% of the states, whereas a random
+    direction of the same length raises the mean goal error (<span class="sym">d</span> = +0.52&nbsp;mm, worse in
+    59%). The cross-entropy method with the same model and trust region gains less, also with
+    30 model evaluations. Candidate selection, which executes the best of 32 motions sampled
+    from the policy at its grasp, gains more (<span class="sym">d</span> = −1.96&nbsp;mm) at 32
+    instead of 3 model evaluations per decision, but applies only to policies that sample their motion. For the
+    six other policies, the refinement lowers the mean goal error as well, with <span class="sym">d</span> from
+    −2.21 to −1.28&nbsp;mm and all CIs excluding zero.</p>
+  <figure class="fig framed">
+    <div class="panels">
+      <div class="panel"><img src="media/fig/fig4a.png" width="536" alt="Mean gain over the policy action for the methods on GPF"><span class="letter">(a)</span></div>
+      <div class="panel"><img src="media/fig/fig4b.png" width="536" alt="Mean gain of refinement and selection for seven policies"><span class="letter">(b)</span></div>
+    </div>
+    <figcaption>Fig. 4 of the letter. Single actions on 300 held-out states per policy: mean gain
+      −<span class="sym">d</span> over the policy action with 95% CI (shaded: worse); numbers: reduction (%) of the
+      mean goal error of the policy. (a) Methods for GPF; under the axis: model evaluations per decision. (b) Refinement and
+      selection for seven policies; selection only for those that sample their motion.</figcaption>
+  </figure>
+
+  <h2 id="agreement">Gradient agreement across states</h2>
+  <p>Why does a model whose predictions are this coarse still help? The gain of the refinement follows the
+    <em>gradient agreement</em> <span class="sym">κ</span>, the cosine between the model and simulator gradients of the
+    goal error with respect to the motion, and only weakly the prediction error <span class="sym">e</span>. One point per
+    single-action state of GPF; hover a point for its values, or switch the horizontal axis.</p>
+  <div class="viz-card" id="scatter">
+    <div class="viz-controls">
+      <span>Horizontal axis</span>
+      <span class="segmented x-select" role="group" aria-label="Horizontal axis">
+        <button type="button" data-x="cos">gradient agreement κ</button>
+        <button type="button" data-x="err">prediction error e</button>
+        <button type="button" data-x="first">first-order prediction</button>
+      </span>
+      <span class="readout stats-readout"></span>
+    </div>
+    <div class="viz-sub"><div class="scatter-view"></div></div>
+    <div class="legend-row">
+      <span><i class="key dot" style="background:var(--refine)"></i>refinement better (gain &gt; 0)</span>
+      <span><i class="key dot" style="background:var(--policy)"></i>refinement worse</span>
+      <span><i class="key thin" style="border-color:var(--ink)"></i>linear fit</span>
+      <span><i class="key dot" style="background:#fff;border:2px solid var(--ink);width:11px;height:11px"></i>example action of Fig. 1</span>
+      <span><a href="data/agreement_states.csv" download>Download the 300 states (CSV)</a></span>
+    </div>
+  </div>
+  <p class="caption">The data of Fig. 5 of the letter. Gain −<span class="sym">d</span> of the refinement against (a) the
+    gradient agreement <span class="sym">κ</span>, (b) the prediction error <span class="sym">e</span> of the policy action
+    and (c) its first-order prediction, <span class="sym">κ</span> times the gain of the simulator-gradient step (the step of
+    <span class="sym">ρ</span> units along the simulator's descent direction). Partial <span class="sym">r</span>: controlling
+    for the norm of the simulator gradient.</p>
+  <p>Both the gain and the prediction error grow with the norm of the simulator gradient (<span class="sym">r</span> =
+    +0.64 and +0.50), which makes the correlation of the gain with <span class="sym">e</span> positive.
+    Controlling for this norm, the partial correlations are +0.72 for <span class="sym">κ</span> and
+    −0.19 for <span class="sym">e</span>: at equal gradient norm, a larger prediction error goes with a slightly
+    smaller gain. The simulator-gradient step gains 2.34&nbsp;mm on average, of which the refinement reaches
+    58%, and the regression on the first-order prediction has a slope of 1.01, close to the
+    value of one expected to first order.</p>
+
+  <h2 id="closed">Closed-loop shape control</h2>
+  <p>In closed loop, GPF proposes every action and the refinement corrects each of them, with the acceptance rule. Step
+    through the example trial of Fig. 6(a) of the letter, here for all ten actions.</p>
+  <div class="viz-card" id="trial">
+    <div class="viz-grid">
+      <div><div class="viz-sub"><p class="viz-title">Top view, simulation</p><div class="trial-view"></div></div>
+        <div class="legend-row">
+          <span><i class="key" style="border-color:var(--policy)"></i>policy alone</span>
+          <span><i class="key" style="border-color:var(--refine)"></i>refinement</span>
+          <span><i class="key dash" style="border-color:var(--ink)"></i>goal</span>
+          <span><i class="key" style="border-color:#b9c0c8;border-top-width:5px"></i>start</span>
+        </div></div>
+      <div><div class="viz-sub"><p class="viz-title">Goal error of this trial</p><div class="trial-errors"></div></div>
+        <div class="viz-sub readout trial-readout"></div></div>
+    </div>
+    <div class="viz-controls">
+      <div class="slider-row"><span>after action</span><input type="range" class="action" min="0" max="10" step="1" value="3" aria-label="Action"><span class="readout action-label"></span></div>
+    </div>
+  </div>
+  <p>On the 296 of the 300 three-action trials completed by both the policy alone and the
+    refinement, the refinement lowers the median final goal error from 14.9 to 11.7&nbsp;mm,
+    with a median paired difference of −2.19&nbsp;mm (CI [−2.58, −1.88]), and is worse
+    than the policy alone in 22% of the trials. The percentage of trials that end within 10&nbsp;mm
+    of the goal rises from 31% to 42%. After ten actions, the median paired
+    difference is −2.25&nbsp;mm on the 263 trials completed by every method. Selection and
+    refined selection lower the final goal error further, at 32 and 35 instead of 3
+    model evaluations per decision.</p>
+  <figure class="fig framed">
+    <div class="panels"><div class="panel"><img src="media/fig/fig6_key.png" width="306" alt="Key: policy, refinement, selection, refined selection"><img src="media/fig/fig6b.png" width="306" alt="Median goal error after each of ten actions"></div></div>
+    <figcaption>Fig. 6(b) of the letter. Median goal error after each of ten actions, with 95% bands, on the
+      263 trials completed by every method; inset: actions 8 to 10, with the CIs at action 10.</figcaption>
+  </figure>
+
+  <h2 id="render">One trial in the simulator</h2>
+  <figure class="clip">
+    <video src="media/clips/sim_trial.mp4" poster="media/clips/sim_trial.jpg" muted loop playsinline controls preload="none"></video>
+    <figcaption>A closed-loop trial rendered from the simulator (×2), from the supplementary video: start and goal, then
+      three actions with the policy alone, the refinement and candidate selection from the same start. Each tile shows the
+      top view with the goal dashed and the goal error after each action.</figcaption>
+  </figure>
+</main>
+<footer class="site-footer"><p class="muted">Anonymous companion page for review.</p></footer>
+<script type="module" src="js/pages/sim.js"></script>
+</body>
+</html>

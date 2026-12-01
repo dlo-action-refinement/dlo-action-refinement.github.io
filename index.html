@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action Refinement Through a Coarse World Model</title>
+<meta name="description" content="Companion page: inference-time refinement of pick-and-place actions for deformable linear object shaping with a coarse, differentiable world model, and the role of gradient agreement.">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+<script defer src="vendor/katex/katex.min.js"></script>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="venue">Under review · IEEE Robotics and Automation Letters</p>
+    <h1>Action Refinement Through a Coarse World Model: The Role of Gradient Agreement in Deformable Linear Object Shaping</h1>
+    <p class="authors">Anonymous authors</p>
+    <nav class="hero-links">
+      <a class="btn primary" href="#how">How it works</a>
+      <a class="btn" href="sim.html">Simulation</a>
+      <a class="btn" href="real.html">Real robot</a>
+      <a class="btn" href="video.html">Video</a>
+      <span class="btn disabled" title="Released upon acceptance">Code: upon acceptance</span>
+    </nav>
+  </div>
+</header>
+<main>
+  <figure class="teaser">
+    <video src="media/clips/teaser.mp4" poster="media/clips/teaser.jpg" autoplay muted loop playsinline preload="metadata"></video>
+    <figcaption>One simulated pick-and-place action (Fig. 1 of the letter, animated, at true scale). Three gradient steps
+      through the world model adjust the policy's motion at the same grasp, and the DLO settles closer to the goal (green
+      instead of orange). The world model predicts this improvement although its predicted shapes (blue) differ visibly
+      from the shapes reached in simulation.</figcaption>
+  </figure>
+
+  <section class="abstract">
+    <h2>Abstract</h2>
+    <p>In planar shaping of Deformable Linear Objects (DLOs), a robot uses pick-and-place actions to bring a cable or
+      wire toward a goal shape. Unknown stiffness and surface friction make it difficult to predict how the object will
+      settle after release. We investigate whether a coarse forward model can still indicate how to adjust a proposed
+      gripper motion to bring the DLO closer to the goal. At inference time, we keep the policy's chosen grasp fixed and
+      refine the proposed gripper motion by taking 3 normalized gradient descent steps on the predicted goal
+      error within a trust region. The refinement uses a single policy proposal and requires no retraining of either the
+      policy or the forward model. In simulation, refinement reduces the mean goal error after one action for all seven
+      tested policies. Across 300 states evaluated with Geometry–Pointer–Flow (GPF), refinement gain
+      correlates more strongly with <em>gradient agreement</em> (<span class="sym">r</span> = +0.71), defined as the
+      cosine similarity between predicted and simulator-derived goal-error gradients, than with the model's shape
+      prediction error (<span class="sym">r</span> = +0.19). In three-action rollouts with GPF, refinement increases
+      the fraction of trials ending within 10&nbsp;mm of the goal from 31% to
+      42%. On a real robot with three DLOs, refinement using a policy and forward model trained only in
+      simulation increases the fraction of trials ending within 10&nbsp;mm of the goal from
+      16% to 24% and reduces the mean final error from 24.0 to
+      21.0&nbsp;mm.</p>
+  </section>
+
+  <section class="glance">
+    <h2>Results at a glance</h2>
+    <div class="stats">
+      <div class="stat"><div class="value">9.16<span class="arrow">→</span>7.80 mm</div>
+        <p class="label">mean goal error after one action with GPF in simulation, 15% lower, with 3 model
+          evaluations per decision</p></div>
+      <div class="stat"><div class="value"><span class="sym">r</span> = +0.71</div>
+        <p class="label">correlation of the refinement gain with gradient agreement, against +0.19 with the
+          prediction error (300 states)</p></div>
+      <div class="stat"><div class="value">31%<span class="arrow">→</span>42%</div>
+        <p class="label">simulated three-action trials ending within 10&nbsp;mm of the goal</p></div>
+      <div class="stat"><div class="value">16%<span class="arrow">→</span>24%</div>
+        <p class="label">real-robot trials within 10&nbsp;mm after three actions (90 trials,
+          three DLOs); mean final error 24.0 → 21.0&nbsp;mm</p></div>
+    </div>
+  </section>
+
+  <section id="how" class="diagram">
+    <h2>How it works</h2>
+    <p>Three views of the method: the information flow of one decision, the gradient steps on the example action, and
+      the gradient agreement that sets how much they gain.</p>
+    <div class="tabs" role="tablist" aria-label="View">
+      <button type="button" role="tab" data-view-tab="loop">One decision</button>
+      <button type="button" role="tab" data-view-tab="steps">Gradient steps</button>
+      <button type="button" role="tab" data-view-tab="agreement">Gradient agreement</button>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-stage"></div>
+      <div class="diagram-steps"></div>
+      <div class="diagram-panel" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="explore">
+    <h2>Explore the results</h2>
+    <div class="cards">
+      <a class="card" href="sim.html">
+        <h3>Simulation →</h3>
+        <p>Single actions for seven policies, the gradient agreement of all 300 states (interactive, one point
+          per state), and closed-loop shape control with an example trial to step through.</p>
+      </a>
+      <a class="card" href="real.html">
+        <h3>Real robot →</h3>
+        <p>Three DLOs of different stiffness, the reset to a common start, one trial per DLO with the policy alone, the
+          refinement and candidate selection, and the results over 90 trials.</p>
+      </a>
+      <a class="card" href="video.html">
+        <h3>Video →</h3>
+        <p>The supplementary video: the problem, the method, the simulation results and the real-robot trials, with
+          voice-over and subtitles.</p>
+      </a>
+    </div>
+  </section>
+</main>
+<footer class="site-footer"><p class="muted">Anonymous companion page for review. Mathematics rendered with KaTeX (MIT licence).</p></footer>
+<script type="module">
+  import { MethodViews } from './js/diagram/diagram.js';
+  const start = () => new MethodViews(document.getElementById('how'));
+  if (window.katex) start(); else window.addEventListener('load', start);
+</script>
+</body>
+</html>

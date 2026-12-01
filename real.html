@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real-Robot Experiment</title>
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<nav class="topbar"><a href="index.html">← Overview</a><a href="index.html#how">How it works</a><a href="sim.html">Simulation</a><a href="real.html" aria-current="page">Real robot</a><a href="video.html">Video</a></nav>
+<main>
+  <h1>Real-robot experiment</h1>
+  <div class="two-col">
+    <div>
+      <p>The setup consists of a UR5 arm with a Robotiq Hand-E gripper and a calibrated wrist-mounted OAK camera, which
+        observes the whole DLO from a fixed pose after the robot releases it. Three DLOs of different stiffness (soft, medium and stiff) lie on a
+        wooden board. The centerline is extracted from the camera image, resampled by arc length to 51 nodes,
+        ordered consistently with the previous observation and paired with the goal by index. The gripper grasps segment
+        <span class="sym">α</span> at its midpoint, aligned with the local tangent, and the segments outside the workspace
+        are masked from the policy.</p>
+      <p>The GPF policy and the world model are those of the simulation, <strong>trained only in simulation</strong>, and the
+        refinement uses the settings of the simulation: <span class="sym">K</span> = 3 gradient steps, trust
+        radius <span class="sym">ρ</span> = 3 and the acceptance rule.</p>
+    </div>
+    <figure class="fig" style="margin-top:0">
+      <img src="media/fig/fig7a.jpg" width="392" alt="Setup: UR5 arm, gripper, wrist camera and the three DLOs">
+      <figcaption>Fig. 7(a) of the letter: setup, with the soft, medium and stiff DLOs.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="design">Trial design and reset</h2>
+  <p>A trial records a start shape <span class="sym">s</span><sub>0</sub> and a goal: the shape obtained after three random
+    actions from <span class="sym">s</span><sub>0</sub>, sampled as in the training data and therefore reachable, kept only if
+    it lies entirely within the field of view of the camera. Three conditions then start from <span class="sym">s</span><sub>0</sub>
+    and take three actions toward the same goal: the <em>policy</em> condition executes the policy action, the
+    <em>refinement</em> condition the refined action, and the <em>selection</em> condition the best of 32
+    candidates according to the model. In total, 90 trials are completed, 30 per DLO.</p>
+  <div class="two-col">
+    <figure class="clip">
+      <video src="media/clips/reset.mp4" poster="media/clips/reset.jpg" muted loop playsinline controls preload="none"></video>
+      <figcaption>Reset before an execution, one per DLO (sped up). The operator adjusts the DLO by hand until the mean node
+        distance between the observed centerline and <span class="sym">s</span><sub>0</sub> is below
+        2&nbsp;mm; the frame turns green at the first such reading with no hand in view.</figcaption>
+    </figure>
+    <div>
+      <p>An assisted-reset tool shows the observed centerline against the recorded start, and every execution starts only
+        after the mean node distance falls below 2&nbsp;mm. Over 9 stationary
+        placements, the mean per-node standard deviation over successive frames is 0.28&nbsp;mm, well below
+        this tolerance.</p>
+      <p>After the resets, the goal error of the observed shape differs from that of <span class="sym">s</span><sub>0</sub> by
+        +0.08 ± 0.40, −0.21 ± 0.56 and
+        −0.12 ± 0.37&nbsp;mm (mean ± standard deviation) on the soft, medium and stiff
+        DLOs, and its mean is below 0.25&nbsp;mm in absolute value for every DLO and condition.</p>
+    </div>
+  </div>
+
+  <h2 id="trials">One trial per DLO</h2>
+  <p>The three conditions of one trial on each DLO, side by side and in step (×10): the start with the goal dashed, then
+    three actions with the policy alone, the refinement and selection. Each tile shows the robot and, in its corner, the
+    wrist-camera view with the goal and the goal error after each action.</p>
+  <div class="tabs" role="tablist" aria-label="DLO">
+    <span class="tab-group">DLO</span>
+    <button type="button" role="tab" data-dlo="soft">soft</button>
+    <button type="button" role="tab" data-dlo="medium">medium</button>
+    <button type="button" role="tab" data-dlo="stiff">stiff</button>
+  </div>
+  <figure class="clip film">
+    <video class="dlo-video" muted loop playsinline controls preload="metadata"></video>
+  </figure>
+  <figure class="fig framed">
+    <img src="media/fig/fig7b.jpg" width="710" alt="Wrist-camera views at the start and after three actions for each condition and DLO">
+    <figcaption>Fig. 7(b) of the letter: one execution per condition on the soft, medium and stiff DLOs, all the conditions
+      of a DLO starting from a reset to the same reference shape and pursuing the same goal. View of the wrist camera at the
+      start and after three actions with the policy alone, the refinement and candidate selection; goal dashed, goal error
+      printed in each picture.</figcaption>
+  </figure>
+
+  <h2 id="results">Results over 90 trials</h2>
+  <p>The reductions transfer to the real DLOs: both methods lower the mean goal error on each DLO after the first and after
+    the third action. After the first action, selection gains more than the refinement on every DLO. This lead does not
+    persist. After three actions, the refinement lowers the mean goal error from 24.0 to
+    21.0&nbsp;mm (12%), with a mean paired difference of −2.95&nbsp;mm (CI
+    [−4.18, −1.76]), and selection gives −2.99&nbsp;mm (CI [−4.49, −1.56]). The mean paired difference of
+    selection relative to the refinement is then −0.04&nbsp;mm (CI [−1.35, +1.23], containing
+    zero), while selection takes 32 instead of 3 model evaluations per decision. The percentage of
+    trials within 10&nbsp;mm of the goal rises from 16% for the policy alone to
+    24% for the refinement and 19% for selection.</p>
+  <figure class="fig framed">
+    <div class="panels">
+      <div class="panel"><img src="media/fig/fig8a.png" width="268" alt="Mean goal error after each action"><span class="letter">(a)</span></div>
+      <div class="panel"><img src="media/fig/fig8b.png" width="268" alt="Mean paired difference relative to the policy condition"><span class="letter">(b)</span></div>
+    </div>
+    <figcaption>Fig. 8 of the letter. Real-robot results over 90 trials. (a) Mean goal error after each
+      action, with 95% confidence bands. (b) Mean paired difference <span class="sym">d</span> relative to the policy
+      condition, with 95% CIs (negative is better).</figcaption>
+  </figure>
+
+  <p class="caption"><strong>Table I of the letter.</strong> Real-robot paired difference <span class="sym">d</span> relative
+    to the policy condition of the same trial, in mm (negative is better), over 90 trials and per DLO;
+    Evals: model evaluations per decision.</p>
+  <div class="table-wrap"><table class="results">
+    <thead>
+      <tr><th>Method</th><th>Evals</th><th>Mean, all DLOs</th><th>95% CI</th><th>Soft</th><th>Medium</th><th>Stiff</th></tr>
+    </thead>
+    <tbody>
+      <tr class="group"><td colspan="7">After action 1</td></tr>
+      <tr><td>Refinement</td><td>3</td><td>−2.33</td><td>[−3.83, −0.89]</td><td>−1.21</td><td>−2.51</td><td>−3.27</td></tr>
+      <tr><td>Selection</td><td>32</td><td>−6.27</td><td>[−8.15, −4.53]</td><td>−2.04</td><td>−9.10</td><td>−7.68</td></tr>
+      <tr class="group"><td colspan="7">After action 3</td></tr>
+      <tr><td>Refinement</td><td>3</td><td>−2.95</td><td>[−4.18, −1.76]</td><td>−3.30</td><td>−0.81</td><td>−4.75</td></tr>
+      <tr><td>Selection</td><td>32</td><td>−2.99</td><td>[−4.49, −1.56]</td><td>−1.30</td><td>−4.01</td><td>−3.67</td></tr>
+    </tbody>
+  </table></div>
+</main>
+<footer class="site-footer"><p class="muted">Anonymous companion page for review.</p></footer>
+<script type="module">
+  const video = document.querySelector('.dlo-video');
+  const tabs = document.querySelectorAll('[data-dlo]');
+  const show = (dlo, play) => {
+    tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.dlo === dlo)));
+    video.src = `media/clips/robot_${dlo}.mp4`;
+    video.poster = `media/clips/robot_${dlo}.jpg`;
+    if (play) video.play().catch(() => {});
+  };
+  tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.dlo, true)));
+  show('soft', false);
+</script>
+</body>
+</html>
