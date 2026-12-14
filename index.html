@@ -28,30 +28,31 @@
 <main>
   <figure class="teaser">
     <video src="media/clips/teaser.mp4" poster="media/clips/teaser.jpg" autoplay muted loop playsinline preload="metadata"></video>
-    <figcaption>One simulated pick-and-place action (Fig. 1 of the letter, animated, at true scale). Three gradient steps
-      through the world model adjust the policy's motion at the same grasp, and the DLO settles closer to the goal (green
-      instead of orange). The world model predicts this improvement although its predicted shapes (blue) differ visibly
-      from the shapes reached in simulation.</figcaption>
+    <figcaption>One simulated pick-and-place action (the action of Fig. 1 of the letter, animated at true scale, with two
+      insets enlarged ×10). Three gradient steps through the world model adjust the policy's motion at the same grasp, and
+      the DLO settles closer to the goal (green instead of orange). The world model predicts this improvement although its
+      predicted shapes (blue) differ visibly from the shapes reached in simulation: coarse predictions, useful
+      gradients.</figcaption>
   </figure>
 
   <section class="abstract">
     <h2>Abstract</h2>
     <p>In planar shaping of Deformable Linear Objects (DLOs), a robot uses pick-and-place actions to bring a cable or
-      wire toward a goal shape. Unknown stiffness and surface friction make it difficult to predict how the object will
-      settle after release. We investigate whether a coarse forward model can still indicate how to adjust a proposed
-      gripper motion to bring the DLO closer to the goal. At inference time, we keep the policy's chosen grasp fixed and
-      refine the proposed gripper motion by taking 3 normalized gradient descent steps on the predicted goal
-      error within a trust region. The refinement uses a single policy proposal and requires no retraining of either the
-      policy or the forward model. In simulation, refinement reduces the mean goal error after one action for all seven
-      tested policies. Across 300 states evaluated with Geometry–Pointer–Flow (GPF), refinement gain
-      correlates more strongly with <em>gradient agreement</em> (<span class="sym">r</span> = +0.71), defined as the
-      cosine similarity between predicted and simulator-derived goal-error gradients, than with the model's shape
-      prediction error (<span class="sym">r</span> = +0.19). In three-action rollouts with GPF, refinement increases
-      the fraction of trials ending within 10&nbsp;mm of the goal from 31% to
-      42%. On a real robot with three DLOs, refinement using a policy and forward model trained only in
-      simulation increases the fraction of trials ending within 10&nbsp;mm of the goal from
-      16% to 24% and reduces the mean final error from 24.0 to
-      21.0&nbsp;mm.</p>
+      wire toward a goal shape. Unknown stiffness and surface friction make it difficult to predict how the DLO will
+      settle after release. We investigate whether a coarse world model can still indicate how to adjust the gripper
+      motion proposed by a policy to bring the DLO closer to the goal. At inference time, we keep the policy's chosen
+      grasp fixed and refine its gripper motion with 3 normalized gradient steps on the goal error predicted by
+      the world model, within a trust region. The refinement needs a single policy proposal and keeps both the policy and
+      the world model frozen. In simulation, refinement reduces the mean goal error after one action by 12–18% for
+      all seven tested policies and, for the three tested in closed loop, the median goal error after ten actions by
+      21–32%. For the Geometry–Pointer–Flow (GPF) policy, refinement gain
+      correlates more with <em>gradient agreement</em> (<span class="sym">r</span> = +0.71), the cosine similarity
+      between predicted and simulator-derived goal-error gradients, than with the model's shape prediction error
+      (<span class="sym">r</span> = +0.19). On a real robot with three DLOs (90 trials per
+      method), with policies and world model trained only in simulation, refinement reduces the median final goal error by
+      27% for GPF and 28% for an MLP behavior-cloning policy, and raises
+      the fraction of trials ending within 10&nbsp;mm of the goal from 17% to
+      41% and from 6% to 19%, respectively.</p>
   </section>
 
   <section class="glance">
@@ -63,11 +64,13 @@
       <div class="stat"><div class="value"><span class="sym">r</span> = +0.71</div>
         <p class="label">correlation of the refinement gain with gradient agreement, against +0.19 with the
           prediction error (300 states)</p></div>
-      <div class="stat"><div class="value">31%<span class="arrow">→</span>42%</div>
-        <p class="label">simulated three-action trials ending within 10&nbsp;mm of the goal</p></div>
-      <div class="stat"><div class="value">16%<span class="arrow">→</span>24%</div>
-        <p class="label">real-robot trials within 10&nbsp;mm after three actions (90 trials,
-          three DLOs); mean final error 24.0 → 21.0&nbsp;mm</p></div>
+      <div class="stat"><div class="value">21–32% lower</div>
+        <p class="label">median goal error after ten simulated closed-loop actions, for the three policies tested in closed
+          loop (GPF, MLP-BC and DLO-DP)</p></div>
+      <div class="stat"><div class="value">17%<span class="arrow">→</span>41%</div>
+        <p class="label">real-robot trials of GPF ending within 10&nbsp;mm of the goal after three actions
+          (6% → 19% for MLP-BC; 90 trials per method, three
+          DLOs); median final goal error 27% and 28% lower</p></div>
     </div>
   </section>
 
@@ -97,8 +100,8 @@
       </a>
       <a class="card" href="real.html">
         <h3>Real robot →</h3>
-        <p>Three DLOs of different stiffness, the reset to a common start, one trial per DLO with the policy alone, the
-          refinement and candidate selection, and the results over 90 trials.</p>
+        <p>Three DLOs of different stiffness, GPF and MLP-BC trained only in simulation, the reset to a common start, one
+          trial per DLO, and the results over 90 trials per method.</p>
       </a>
       <a class="card" href="video.html">
         <h3>Video →</h3>

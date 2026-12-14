@@ -22,38 +22,50 @@
       <span class="sym">m</span> = 24 segments</dd>
     <dt>Unobserved physics</dt><dd>Young's modulus log-uniform in [20, 200] kPa and friction coefficient
       uniform in [0.15, 0.60], drawn once per episode and observed by neither the policies nor the world model</dd>
-    <dt>Training data</dt><dd>64,000 episodes of random interactions, shared by the policies and the world model</dd>
-    <dt>Policies</dt><dd>GPF (main policy), DLO-DP, Global-Flow and GPF-OneStage sample their motion; MLP-BC, Transformer-BC
-      and GPF-MSE output a single motion by regression</dd>
-    <dt>World model</dt><dd>pre-norm Transformer over the nodes, 3.75&nbsp;M parameters, mean squared error on the next
-      centerline, 640,000 transitions</dd>
+    <dt>Training data</dt><dd>64,000 episodes, each from a random shape with ten random actions
+      (Δ<span class="sym">x</span> and Δ<span class="sym">y</span> within ±0.2&nbsp;m, Δ<span class="sym">θ</span>
+      within ±0.785&nbsp;rad), shared by all policies and the world model</dd>
+    <dt>Policies</dt><dd>GPF, GPF-OneStage, DLO-DP and Global-Flow sample their motion; MLP-BC, Transformer-BC and GPF-MSE
+      output a single motion by regression</dd>
+    <dt>World model</dt><dd>a pre-norm Transformer over the nodes (width 256, 4 layers, 8 heads)
+      encodes the shape, an MLP the action, and a two-layer decoder outputs the next centerline</dd>
     <dt>Refinement</dt><dd>units 2&nbsp;mm and 0.02&nbsp;rad, <span class="sym">K</span> = 3 gradient
       steps, trust radius <span class="sym">ρ</span> = 3, acceptance threshold <span class="sym">τ</span> =
-      0.5&nbsp;mm (closed loop)</dd>
+      0.5&nbsp;mm in closed loop, in simulation and on the robot</dd>
+    <dt>Evaluation</dt><dd>held-out episodes: 300 single-action states and 300 closed-loop trials</dd>
   </dl>
 
   <h2 id="single">Single actions</h2>
-  <p>Each method executes one action from 300 held-out states toward a goal reachable in one action. The
-    world model is coarse on these states: for the policy action, its mean prediction error of 14.56&nbsp;mm
-    exceeds the mean goal error of 9.16&nbsp;mm that GPF leaves. The refinement nevertheless lowers the mean goal
-    error to 7.80&nbsp;mm, by 15% (<span class="sym">d</span> = −1.36&nbsp;mm, CI
-    [−1.60, −1.12]), and is worse than the policy action in 26% of the states, whereas a random
-    direction of the same length raises the mean goal error (<span class="sym">d</span> = +0.52&nbsp;mm, worse in
-    59%). The cross-entropy method with the same model and trust region gains less, also with
-    30 model evaluations. Candidate selection, which executes the best of 32 motions sampled
-    from the policy at its grasp, gains more (<span class="sym">d</span> = −1.96&nbsp;mm) at 32
-    instead of 3 model evaluations per decision, but applies only to policies that sample their motion. For the
-    six other policies, the refinement lowers the mean goal error as well, with <span class="sym">d</span> from
-    −2.21 to −1.28&nbsp;mm and all CIs excluding zero.</p>
+  <p>Each method executes one action from 300 held-out states toward a goal reachable in one action. At the
+    GPF policy actions, the world model is coarse: its mean prediction error of 14.56&nbsp;mm exceeds the mean
+    goal error of 9.16&nbsp;mm that these actions leave, and it overestimates the goal error in
+    89% of the states. The refinement nevertheless lowers the mean goal error of the policy by
+    15% to 7.80&nbsp;mm (<span class="sym">d</span> = −1.36&nbsp;mm, CI [−1.60,
+    −1.12]) with 3 model evaluations, and worsens the outcome in only 26% of the states.</p>
+  <p>A random direction of the same length raises the mean goal error (<span class="sym">d</span> = +0.52&nbsp;mm,
+    worse in 59% of the states), so the gain comes from the direction given by the world model. The
+    cross-entropy method (CEM), with the same world model and trust region, gains less at the same budget of
+    3 evaluations (<span class="sym">d</span> = −0.59&nbsp;mm) and still leaves a mean error
+    0.16&nbsp;mm higher than the refinement at 30. Candidate selection, which executes the
+    best of 32 motions sampled from the policy at its grasp, needs a policy that samples its motion. With
+    32 evaluations, it reduces the mean goal error by 21%, more than the refinement (mean
+    difference −0.60&nbsp;mm), and refining the selected motion raises the reduction to 23% with
+    35 evaluations.</p>
+  <p>Across policies, the refinement reduces the mean goal error of all seven, by 12–18% with a median of
+    15%, and worsens the outcome in only 13–28% of the states. For the three regression
+    policies, which output a single motion and so cannot use candidate selection, it reduces the mean goal error by
+    16–18%. For the four policies that sample their motion, candidate selection reduces it by
+    19–41% and refined selection by 23–45%.</p>
   <figure class="fig framed">
     <div class="panels">
       <div class="panel"><img src="media/fig/fig4a.png" width="536" alt="Mean gain over the policy action for the methods on GPF"><span class="letter">(a)</span></div>
       <div class="panel"><img src="media/fig/fig4b.png" width="536" alt="Mean gain of refinement and selection for seven policies"><span class="letter">(b)</span></div>
     </div>
-    <figcaption>Fig. 4 of the letter. Single actions on 300 held-out states per policy: mean gain
-      −<span class="sym">d</span> over the policy action with 95% CI (shaded: worse); numbers: reduction (%) of the
-      mean goal error of the policy. (a) Methods for GPF; under the axis: model evaluations per decision. (b) Refinement and
-      selection for seven policies; selection only for those that sample their motion.</figcaption>
+    <figcaption>Fig. 4 of the letter. Single-action evaluation on 300 held-out states per policy. Markers show
+      the mean gain −<span class="sym">d</span> over the policy action with 95% CIs, the shaded area marks a worse
+      outcome, and the numbers give the reduction (%) of the mean goal error of the policy. (a) Methods for GPF, with the
+      number of model evaluations per decision under each label. (b) Refinement, selection and refined selection for the
+      seven policies.</figcaption>
   </figure>
 
   <h2 id="agreement">Gradient agreement across states</h2>
@@ -80,18 +92,43 @@
       <span><a href="data/agreement_states.csv" download>Download the 300 states (CSV)</a></span>
     </div>
   </div>
-  <p class="caption">The data of Fig. 5 of the letter. Gain −<span class="sym">d</span> of the refinement against (a) the
+  <p class="caption">The data of Fig. 5 of the letter. Refinement gain −<span class="sym">d</span> for GPF against (a) the
     gradient agreement <span class="sym">κ</span>, (b) the prediction error <span class="sym">e</span> of the policy action
-    and (c) its first-order prediction, <span class="sym">κ</span> times the gain of the simulator-gradient step (the step of
-    <span class="sym">ρ</span> units along the simulator's descent direction). Partial <span class="sym">r</span>: controlling
-    for the norm of the simulator gradient.</p>
-  <p>Both the gain and the prediction error grow with the norm of the simulator gradient (<span class="sym">r</span> =
-    +0.64 and +0.50), which makes the correlation of the gain with <span class="sym">e</span> positive.
-    Controlling for this norm, the partial correlations are +0.72 for <span class="sym">κ</span> and
-    −0.19 for <span class="sym">e</span>: at equal gradient norm, a larger prediction error goes with a slightly
-    smaller gain. The simulator-gradient step gains 2.34&nbsp;mm on average, of which the refinement reaches
-    58%, and the regression on the first-order prediction has a slope of 1.01, close to the
-    value of one expected to first order.</p>
+    and (c) <span class="sym">κ</span> times the gain of the simulator-gradient step (the step of <span class="sym">ρ</span>
+    units along the simulator's descent direction).</p>
+  <p>At the policy motion, the model and simulator gradients agree in sign on 73% of the motion components,
+    and their mean agreement <span class="sym">κ</span> is 0.58. In contrast, the gain correlates only weakly with
+    two measures of model accuracy for each policy action: the prediction error <span class="sym">e</span>
+    (<span class="sym">r</span> = +0.19, CI [+0.03, +0.33]) and the gap between predicted and
+    actual goal error (<span class="sym">r</span> = +0.20). The table below extends this analysis to all seven
+    policies and to central-difference steps of ±2 to ±10&nbsp;mm: the correlation with
+    <span class="sym">κ</span> lies between 0.63 and 0.76 in every case, while the correlation with
+    <span class="sym">e</span> stays between −0.11 and 0.19 and excludes zero only for GPF.</p>
+  <p class="caption"><strong>Table I of the letter.</strong> Pearson's <span class="sym">r</span> of the refinement gain
+    −<span class="sym">d</span> with the gradient agreement <span class="sym">κ</span> and with the prediction error
+    <span class="sym">e</span>, over 300 states per policy. The matching rotation steps are ±0.02 to
+    ±0.1&nbsp;rad.</p>
+  <div class="table-wrap"><table class="results">
+    <thead>
+      <tr><th rowspan="2">Policy</th><th colspan="4" class="center"><span class="sym">r</span> with <span class="sym">κ</span>, central-difference step</th><th rowspan="2"><span class="sym">r</span> with <span class="sym">e</span></th></tr>
+      <tr><th>±2&nbsp;mm</th><th>±4&nbsp;mm</th><th>±6&nbsp;mm</th><th>±10&nbsp;mm</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>GPF</td><td>+0.72</td><td>+0.72</td><td>+0.72</td><td>+0.71</td><td>+0.19</td></tr>
+      <tr><td>GPF-OneStage</td><td>+0.68</td><td>+0.69</td><td>+0.70</td><td>+0.71</td><td>+0.09</td></tr>
+      <tr><td>DLO-DP</td><td>+0.74</td><td>+0.73</td><td>+0.73</td><td>+0.68</td><td>−0.11</td></tr>
+      <tr><td>Global-Flow</td><td>+0.66</td><td>+0.66</td><td>+0.67</td><td>+0.63</td><td>−0.01</td></tr>
+      <tr class="sep"><td>GPF-MSE</td><td>+0.69</td><td>+0.69</td><td>+0.68</td><td>+0.67</td><td>+0.07</td></tr>
+      <tr><td>Transformer-BC</td><td>+0.73</td><td>+0.75</td><td>+0.75</td><td>+0.76</td><td>−0.11</td></tr>
+      <tr><td>MLP-BC</td><td>+0.68</td><td>+0.68</td><td>+0.69</td><td>+0.67</td><td>−0.01</td></tr>
+    </tbody>
+  </table></div>
+  <p>The simulator-gradient step reduces the goal error by 2.34&nbsp;mm on average, and the refinement achieves
+    58% of that mean gain. Regressing the refinement gain on <span class="sym">κ</span> times the
+    simulator-gradient-step gain gives a slope of 1.01 and <span class="sym">R</span>² = 0.76,
+    against 0.51 for <span class="sym">κ</span> alone: the slope is close to the value of one expected
+    to first order, and states with similar agreement can differ in gain depending on how much the simulator-gradient
+    step improves them.</p>
 
   <h2 id="closed">Closed-loop shape control</h2>
   <p>In closed loop, GPF proposes every action and the refinement corrects each of them, with the acceptance rule. Step
@@ -112,18 +149,29 @@
       <div class="slider-row"><span>after action</span><input type="range" class="action" min="0" max="10" step="1" value="3" aria-label="Action"><span class="readout action-label"></span></div>
     </div>
   </div>
-  <p>On the 296 of the 300 three-action trials completed by both the policy alone and the
-    refinement, the refinement lowers the median final goal error from 14.9 to 11.7&nbsp;mm,
-    with a median paired difference of −2.19&nbsp;mm (CI [−2.58, −1.88]), and is worse
-    than the policy alone in 22% of the trials. The percentage of trials that end within 10&nbsp;mm
-    of the goal rises from 31% to 42%. After ten actions, the median paired
-    difference is −2.25&nbsp;mm on the 263 trials completed by every method. Selection and
-    refined selection lower the final goal error further, at 32 and 35 instead of 3
-    model evaluations per decision.</p>
+  <p>Over the 296 of 300 three-action trials completed by both the policy alone and the
+    refinement, the refinement reduces the median final goal error by 21%, from 14.9
+    to 11.7&nbsp;mm (median <span class="sym">d</span> = −2.19&nbsp;mm, CI [−2.58,
+    −1.88]), and worsens the outcome in only 22% of these trials. The fraction of trials ending
+    within 10&nbsp;mm of the goal increases from 31% to 42%. Candidate
+    selection and refined selection reduce the median final goal error by 26% and
+    33%, with 32 and 35 model evaluations per decision against
+    3 for the refinement; compared directly, selection leaves a lower final goal error than the refinement
+    (median <span class="sym">d</span> = −0.83&nbsp;mm, CI [−1.38,
+    −0.30]).</p>
+  <p>The improvements persist after ten actions. On the 263 trials completed by all methods, the
+    refinement reduces the median final goal error of GPF by 26% (median <span class="sym">d</span> =
+    −2.25&nbsp;mm), and selection and refined selection both reduce it by 33%. The
+    refinement also reduces it by 32% for MLP-BC, which cannot use candidate selection
+    (290 trials), and by 21% for DLO-DP (255 trials), for which
+    selection and refined selection reduce it by 36% and 40%. Up to
+    8% of the executions of a method are incomplete because the simulator aborts, and counting them as
+    worse than the policy barely changes the medians.</p>
   <figure class="fig framed">
     <div class="panels"><div class="panel"><img src="media/fig/fig6_key.png" width="306" alt="Key: policy, refinement, selection, refined selection"><img src="media/fig/fig6b.png" width="306" alt="Median goal error after each of ten actions"></div></div>
-    <figcaption>Fig. 6(b) of the letter. Median goal error after each of ten actions, with 95% bands, on the
-      263 trials completed by every method; inset: actions 8 to 10, with the CIs at action 10.</figcaption>
+    <figcaption>Fig. 6(b) of the letter. Median goal error of GPF with 95% confidence bands over the
+      263 trials completed by all methods. The inset enlarges actions 8 to 10, with the CIs at action
+      10.</figcaption>
   </figure>
 
   <h2 id="render">One trial in the simulator</h2>

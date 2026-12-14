@@ -13,15 +13,15 @@
   <h1>Real-robot experiment</h1>
   <div class="two-col">
     <div>
-      <p>The setup consists of a UR5 arm with a Robotiq Hand-E gripper and a calibrated wrist-mounted OAK camera, which
-        observes the whole DLO from a fixed pose after the robot releases it. Three DLOs of different stiffness (soft, medium and stiff) lie on a
-        wooden board. The centerline is extracted from the camera image, resampled by arc length to 51 nodes,
-        ordered consistently with the previous observation and paired with the goal by index. The gripper grasps segment
-        <span class="sym">α</span> at its midpoint, aligned with the local tangent, and the segments outside the workspace
-        are masked from the policy.</p>
-      <p>The GPF policy and the world model are those of the simulation, <strong>trained only in simulation</strong>, and the
-        refinement uses the settings of the simulation: <span class="sym">K</span> = 3 gradient steps, trust
-        radius <span class="sym">ρ</span> = 3 and the acceptance rule.</p>
+      <p>The setup is a UR5 arm with a Robotiq Hand-E gripper and a calibrated wrist-mounted OAK-1 camera, which observes
+        the whole DLO from a fixed top-down pose after each robot action. Three DLOs of different stiffness (soft, medium
+        and stiff) are placed on a wooden board. The centerline is extracted from the camera image, resampled by arc
+        length to 51 nodes, ordered consistently with the previous observation and paired with the goal by
+        index. The gripper grasps segment <span class="sym">α</span> at its midpoint, aligned with the local tangent.</p>
+      <p>The robot tests two policies of the simulation, GPF and MLP-BC, with the world model of the simulation, all
+        <strong>trained only in simulation</strong>, and with unchanged refinement settings: <span class="sym">K</span> =
+        3 gradient steps, trust radius <span class="sym">ρ</span> = 3 and the acceptance rule with
+        <span class="sym">τ</span> = 0.5&nbsp;mm.</p>
     </div>
     <figure class="fig" style="margin-top:0">
       <img src="media/fig/fig7a.jpg" width="392" alt="Setup: UR5 arm, gripper, wrist camera and the three DLOs">
@@ -30,35 +30,38 @@
   </div>
 
   <h2 id="design">Trial design and reset</h2>
-  <p>A trial records a start shape <span class="sym">s</span><sub>0</sub> and a goal: the shape obtained after three random
-    actions from <span class="sym">s</span><sub>0</sub>, sampled as in the training data and therefore reachable, kept only if
-    it lies entirely within the field of view of the camera. Three conditions then start from <span class="sym">s</span><sub>0</sub>
-    and take three actions toward the same goal: the <em>policy</em> condition executes the policy action, the
-    <em>refinement</em> condition the refined action, and the <em>selection</em> condition the best of 32
-    candidates according to the model. In total, 90 trials are completed, 30 per DLO.</p>
+  <p>A trial records a start shape <span class="sym">s</span><sub>0</sub> and a goal <span class="sym">g</span>: the shape the
+    robot reaches from <span class="sym">s</span><sub>0</sub> with three actions of a third policy, DLO-DP, toward a random
+    simulated shape laid out by hand at the center of the camera view. The goal is therefore reachable and favors neither
+    tested policy, and it is kept only if it lies entirely within the camera view.</p>
+  <p>Each trial then comprises five executions of three actions toward <span class="sym">g</span>, each starting from a
+    reset to <span class="sym">s</span><sub>0</sub>: GPF alone, with <em>refinement</em> and with <em>candidate
+    selection</em>, and MLP-BC alone and with refinement. Selection executes the best of 32 candidates
+    according to the model; MLP-BC cannot use it because it outputs a single motion. In total, 90 trials
+    are completed, 30 per DLO. The goal error is measured after each action, and the paired difference
+    <span class="sym">d</span> is taken with respect to the same policy alone in the same trial; both are summarized by
+    their median.</p>
   <div class="two-col">
     <figure class="clip">
       <video src="media/clips/reset.mp4" poster="media/clips/reset.jpg" muted loop playsinline controls preload="none"></video>
-      <figcaption>Reset before an execution, one per DLO (sped up). The operator adjusts the DLO by hand until the mean node
-        distance between the observed centerline and <span class="sym">s</span><sub>0</sub> is below
-        2&nbsp;mm; the frame turns green at the first such reading with no hand in view.</figcaption>
+      <figcaption>Reset before an execution, one per DLO (sped up), from the supplementary video. The frame turns amber at
+        the first reading below 2&nbsp;mm with no hand in view, and green once the next three readings are
+        below 3&nbsp;mm.</figcaption>
     </figure>
     <div>
-      <p>An assisted-reset tool shows the observed centerline against the recorded start, and every execution starts only
-        after the mean node distance falls below 2&nbsp;mm. Over 9 stationary
-        placements, the mean per-node standard deviation over successive frames is 0.28&nbsp;mm, well below
-        this tolerance.</p>
-      <p>After the resets, the goal error of the observed shape differs from that of <span class="sym">s</span><sub>0</sub> by
-        +0.08 ± 0.40, −0.21 ± 0.56 and
-        −0.12 ± 0.37&nbsp;mm (mean ± standard deviation) on the soft, medium and stiff
-        DLOs, and its mean is below 0.25&nbsp;mm in absolute value for every DLO and condition.</p>
+      <p>Using an assisted-reset GUI, the operator adjusts the DLO by hand until the mean node distance between the observed
+        centerline and the recorded state <span class="sym">s</span><sub>0</sub> is below 2&nbsp;mm in one
+        frame and then below 3&nbsp;mm for three consecutive frames.</p>
+      <p>After the resets, the mean difference between the goal error of the observed shape and that of
+        <span class="sym">s</span><sub>0</sub> stays within ±0.5&nbsp;mm for every DLO and method, and its
+        standard deviation over all executions on a DLO is 0.70 to 0.80&nbsp;mm.</p>
     </div>
   </div>
 
   <h2 id="trials">One trial per DLO</h2>
-  <p>The three conditions of one trial on each DLO, side by side and in step (×10): the start with the goal dashed, then
-    three actions with the policy alone, the refinement and selection. Each tile shows the robot and, in its corner, the
-    wrist-camera view with the goal and the goal error after each action.</p>
+  <p>GPF with the policy alone, the refinement and candidate selection on each DLO, side by side and in step (×10), from
+    the supplementary video: the start with the goal dashed, then three actions toward the same goal. Each tile shows the
+    robot and, in its corner, the wrist-camera view with the goal and the goal error after each action.</p>
   <div class="tabs" role="tablist" aria-label="DLO">
     <span class="tab-group">DLO</span>
     <button type="button" role="tab" data-dlo="soft">soft</button>
@@ -69,47 +72,56 @@
     <video class="dlo-video" muted loop playsinline controls preload="metadata"></video>
   </figure>
   <figure class="fig framed">
-    <img src="media/fig/fig7b.jpg" width="710" alt="Wrist-camera views at the start and after three actions for each condition and DLO">
-    <figcaption>Fig. 7(b) of the letter: one execution per condition on the soft, medium and stiff DLOs, all the conditions
-      of a DLO starting from a reset to the same reference shape and pursuing the same goal. View of the wrist camera at the
-      start and after three actions with the policy alone, the refinement and candidate selection; goal dashed, goal error
-      printed in each picture.</figcaption>
+    <img src="media/fig/fig7b.jpg" width="760" alt="Wrist-camera views at the start and after three actions for each method and DLO">
+    <figcaption>Fig. 7(b) of the letter: one trial per DLO seen by the wrist camera, at the start and after the three
+      actions of each method (GPF alone, with refinement and with selection; MLP-BC alone and with refinement), with the
+      goal dashed and the goal error in mm.</figcaption>
   </figure>
 
   <h2 id="results">Results over 90 trials</h2>
-  <p>The reductions transfer to the real DLOs: both methods lower the mean goal error on each DLO after the first and after
-    the third action. After the first action, selection gains more than the refinement on every DLO. This lead does not
-    persist. After three actions, the refinement lowers the mean goal error from 24.0 to
-    21.0&nbsp;mm (12%), with a mean paired difference of −2.95&nbsp;mm (CI
-    [−4.18, −1.76]), and selection gives −2.99&nbsp;mm (CI [−4.49, −1.56]). The mean paired difference of
-    selection relative to the refinement is then −0.04&nbsp;mm (CI [−1.35, +1.23], containing
-    zero), while selection takes 32 instead of 3 model evaluations per decision. The percentage of
-    trials within 10&nbsp;mm of the goal rises from 16% for the policy alone to
-    24% for the refinement and 19% for selection.</p>
+  <p>The reductions transfer to the real DLOs, with negative median paired differences on each DLO after the first and the
+    third action. After the first action, the median paired differences for GPF are −2.20 and
+    −3.61&nbsp;mm for the refinement and selection, respectively, each with a CI below zero, and selection
+    gains more than the refinement on every DLO. After three actions, the refinement reduces the median goal error of GPF by
+    27%, from 15.5 to 11.4&nbsp;mm, and selection by
+    33%, to 10.4&nbsp;mm (median <span class="sym">d</span> of
+    −3.08 and −4.72&nbsp;mm). The median paired difference of selection relative to the
+    refinement is then −1.42&nbsp;mm (CI [−2.62, +0.18], containing zero), while selection
+    takes 32 instead of 3 model evaluations per decision. The refinement and selection end worse
+    than the policy alone in 27% and 24% of the trials, and the percentage of
+    trials within 10&nbsp;mm of the goal rises from 17% to 41% and
+    47%.</p>
+  <p>For MLP-BC, the refinement reduces the median goal error after three actions by 28%, from
+    21.9 to 15.8&nbsp;mm, ends worse than the policy alone in
+    22% of the trials, and raises the percentage within 10&nbsp;mm from
+    6% to 19%. In the same trials and with the policy alone, GPF ends closer to
+    the goal than MLP-BC after three actions (median paired difference −4.41&nbsp;mm). The world model
+    remains coarse on the real DLOs: its mean prediction error over the 1,350 executed actions is
+    19.5&nbsp;mm, against 14.56&nbsp;mm in simulation.</p>
   <figure class="fig framed">
     <div class="panels">
-      <div class="panel"><img src="media/fig/fig8a.png" width="268" alt="Mean goal error after each action"><span class="letter">(a)</span></div>
-      <div class="panel"><img src="media/fig/fig8b.png" width="268" alt="Mean paired difference relative to the policy condition"><span class="letter">(b)</span></div>
+      <div class="panel"><img src="media/fig/fig8a.png" width="268" alt="Median goal error after each action"><span class="letter">(a)</span></div>
+      <div class="panel"><img src="media/fig/fig8b.png" width="268" alt="Median paired difference relative to the policy alone"><span class="letter">(b)</span></div>
     </div>
-    <figcaption>Fig. 8 of the letter. Real-robot results over 90 trials. (a) Mean goal error after each
-      action, with 95% confidence bands. (b) Mean paired difference <span class="sym">d</span> relative to the policy
-      condition, with 95% CIs (negative is better).</figcaption>
+    <figcaption>Fig. 8 of the letter. Real-robot results over 90 trials, for GPF (solid) and MLP-BC
+      (dashed). (a) Median goal error. (b) Median paired difference <span class="sym">d</span> relative to the policy alone,
+      with 95% CIs (negative is better).</figcaption>
   </figure>
 
-  <p class="caption"><strong>Table I of the letter.</strong> Real-robot paired difference <span class="sym">d</span> relative
-    to the policy condition of the same trial, in mm (negative is better), over 90 trials and per DLO;
-    Evals: model evaluations per decision.</p>
-  <div class="table-wrap"><table class="results">
+  <p class="caption"><strong>Table II of the letter.</strong> Real-robot median paired difference <span class="sym">d</span>
+    (mm) relative to the policy alone, over 90 trials (negative is better).</p>
+  <div class="table-wrap"><table class="results two-left">
     <thead>
-      <tr><th>Method</th><th>Evals</th><th>Mean, all DLOs</th><th>95% CI</th><th>Soft</th><th>Medium</th><th>Stiff</th></tr>
+      <tr><th rowspan="2">Policy</th><th rowspan="2">Method</th><th colspan="2" class="center">All DLOs</th><th colspan="3" class="center">Median per DLO</th></tr>
+      <tr><th>Median</th><th>95% CI</th><th>Soft</th><th>Medium</th><th>Stiff</th></tr>
     </thead>
     <tbody>
-      <tr class="group"><td colspan="7">After action 1</td></tr>
-      <tr><td>Refinement</td><td>3</td><td>−2.33</td><td>[−3.83, −0.89]</td><td>−1.21</td><td>−2.51</td><td>−3.27</td></tr>
-      <tr><td>Selection</td><td>32</td><td>−6.27</td><td>[−8.15, −4.53]</td><td>−2.04</td><td>−9.10</td><td>−7.68</td></tr>
-      <tr class="group"><td colspan="7">After action 3</td></tr>
-      <tr><td>Refinement</td><td>3</td><td>−2.95</td><td>[−4.18, −1.76]</td><td>−3.30</td><td>−0.81</td><td>−4.75</td></tr>
-      <tr><td>Selection</td><td>32</td><td>−2.99</td><td>[−4.49, −1.56]</td><td>−1.30</td><td>−4.01</td><td>−3.67</td></tr>
+      <tr><td>GPF, 1 action</td><td>Refinement</td><td>−2.20</td><td>[−3.63, −0.41]</td><td>−0.36</td><td>−1.91</td><td>−4.30</td></tr>
+      <tr><td></td><td>Selection</td><td>−3.61</td><td>[−5.33, −1.94]</td><td>−1.91</td><td>−3.78</td><td>−4.72</td></tr>
+      <tr><td>MLP-BC, 1 action</td><td>Refinement</td><td>−2.69</td><td>[−3.55, −1.58]</td><td>−1.34</td><td>−2.49</td><td>−3.76</td></tr>
+      <tr class="sep"><td>GPF, 3 actions</td><td>Refinement</td><td>−3.08</td><td>[−4.76, −1.62]</td><td>−1.25</td><td>−3.19</td><td>−4.27</td></tr>
+      <tr><td></td><td>Selection</td><td>−4.72</td><td>[−6.18, −3.39]</td><td>−4.88</td><td>−3.38</td><td>−6.41</td></tr>
+      <tr><td>MLP-BC, 3 actions</td><td>Refinement</td><td>−4.19</td><td>[−6.04, −3.65]</td><td>−4.48</td><td>−3.58</td><td>−5.02</td></tr>
     </tbody>
   </table></div>
 </main>

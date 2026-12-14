@@ -4,9 +4,9 @@ import { el, svg, linear, polyline, niceTicks, fmt, tooltip, pearson, COLOUR } f
 
 const VIEWS = {
   cos: { label: 'gradient agreement κ', domain: [-1, 1],
-    stats: '<span class="sym">r</span> = <b>+0.71</b> (CI [+0.63, +0.78]) · partial <span class="sym">r</span> = +0.72' },
+    stats: '<span class="sym">r</span> = <b>+0.71</b>' },
   err: { label: 'prediction error e of the policy action (mm)',
-    stats: '<span class="sym">r</span> = <b>+0.19</b> (CI [+0.03, +0.33]) · partial <span class="sym">r</span> = −0.19' },
+    stats: '<span class="sym">r</span> = <b>+0.19</b> (CI [+0.03, +0.33])' },
   first: { label: 'first-order prediction: κ × simulator-gradient-step gain (mm)', identity: true,
     stats: 'slope <b>1.01</b> · <span class="sym">R</span>² = <b>0.76</b> (κ alone: 0.51)' },
 };

@@ -44,8 +44,8 @@ export const BLOCKS = [
         <p>The refinement uses only this one action, whatever the architecture and the inputs of the policy, and keeps
         its grasp $\\alpha_0$. It therefore applies to policies that sample their motion (diffusion, flow) and to
         regression policies that output a single motion. Seven policies are tested in simulation; the real-robot
-        experiment uses Geometry–Pointer–Flow (GPF), which selects the grasp with a pointer and generates the motion
-        with a rectified-flow head.</p>`,
+        experiment uses Geometry–Pointer–Flow (GPF), which combines pointer-based grasp selection with rectified-flow
+        motion generation, and MLP behavior cloning (MLP-BC), a regression policy.</p>`,
     },
   },
   {
@@ -55,10 +55,11 @@ export const BLOCKS = [
     detail: {
       title: 'Frozen world model', sec: 'Secs. III-B and IV-A',
       html: `<p>The one-step world model predicts the shape that an action would produce,
-        $\\hat{\\s}'=\\fphi(\\s,\\a)$, without access to the goal or to the physical properties of the DLO. It is a
-        pre-norm Transformer over the nodes (4 layers, width 256, 8 heads,
-        3.75&nbsp;M parameters), trained with the mean squared error on the 640,000 transitions
-        of random interactions that also train the policies.</p>
+        $\\hat{\\s}'=\\fphi(\\s,\\a)$, without access to the goal or to the physical properties of the DLO. A pre-norm
+        Transformer over the nodes (width 256, 4 layers, 8 heads) encodes the shape, an MLP
+        encodes the action and a two-layer decoder outputs the next centerline. It is trained on the 64,000
+        episodes of random interactions that also train the policies, with the shape reached by each recorded action as
+        the target.</p>
         <p>Its <em>prediction error</em> $e=\\E\\bigl(\\hat{\\s}',f(\\s,\\a)\\bigr)$ is large: at the policy action it is
         14.56&nbsp;mm on average, more than the mean goal error of 9.16&nbsp;mm that the policy leaves.</p>`,
     },
